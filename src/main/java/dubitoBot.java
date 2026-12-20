@@ -1,6 +1,9 @@
 
 import com.pengrad.telegrambot.TelegramBot;
 
+import com.pengrad.telegrambot.model.request.InlineKeyboardMarkup;
+import com.pengrad.telegrambot.model.request.InlineKeyboardButton;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
@@ -11,8 +14,6 @@ public class dubitoBot{
 
 	public dubitoBot(){};
 
-
-
 	public static String readApiKey(String filePath) throws IOException {
 		return Files.readString(Path.of(filePath)).trim();
 	}
@@ -21,6 +22,11 @@ public class dubitoBot{
 
 		try{
 			String apiKey = readApiKey(apiPath);
+
+			InlineKeyboardMarkup diceKeyboard = new InlineKeyboardMarkup(
+				new InlineKeyboardButton("➕").callbackData("plusDice"),
+				new InlineKeyboardButton("➖").callbackData("minusDice")
+			);
 
 			TelegramBot botObj = new TelegramBot(apiKey);
 			updatesProcessor upProcessor = new updatesProcessor(botObj);

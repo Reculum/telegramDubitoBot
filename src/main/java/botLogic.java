@@ -6,8 +6,9 @@ import com.pengrad.telegrambot.request.SendMessage;
 
 
 import java.util.function.Consumer;
-
+import java.io.IOException;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
@@ -34,6 +35,9 @@ public class botLogic {
 	//a map to connect a helper to the helped user
 	public Map<Long, Long> helperToHelped = new HashMap<Long, Long>();
 
+	//a map that records what each user has recorded
+	public Map<Long, Integer> userToDice =  new HashMap<Long, Integer>();
+
 	//a queue that keeps track of who's available to become an helper
 	public HelperQueue<Long> helpersQueue = new HelperQueue<Long>(activeUsers);
 
@@ -50,6 +54,7 @@ public class botLogic {
 		executeTextCommands.put( "/start", (Update tmpUpdt) -> this.start(tmpUpdt) );
 		executeTextCommands.put( "/end", (Update tmpUpdt) -> this.end(tmpUpdt) );
 		executeTextCommands.put( "/ally", (Update tmpUpdt) -> this.ally(tmpUpdt) );
+		executeTextCommands.put( "/help", (Update tmpUpdt) -> this.help(tmpUpdt) );
 
 		
 	};
@@ -173,6 +178,108 @@ public class botLogic {
 		catch (NoSuchElementException e){
 
 			SendMessage tmpMessage = new SendMessage(chatId, "Shit! No helper is available!");
+			this.bot.execute(tmpMessage);
+			return;			
+		}
+		catch (NumberFormatException e){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "Parsing Error: the input wasn't a string of numbers!");
+			this.bot.execute(tmpMessage);
+			return;			
+		}
+		catch (InvalidRollException e){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "Parsing Error: some numbers are not valid dice values!");
+			this.bot.execute(tmpMessage);
+			return;
+		}
+
+	}
+
+	private void help(Update currUpdate){
+
+		Message incomingMessage = currUpdate.message();
+
+		long helperId = incomingMessage.from().id();
+		long chatId = incomingMessage.chat().id();
+
+		if ( !activeUsers.get(helperId) ){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "You need to /start before helping anyone!");
+			this.bot.execute(tmpMessage);
+			return;	
+		}		
+
+		String incomingText = incomingMessage.text();
+		String[] tokens = incomingText.split("\\s+");
+
+
+		try{
+
+			//extract the dice rolls reported or if none were available input and empty string
+			String statement;
+			if (tokens.length >= 2){statement = tokens[1];}
+			else{
+				SendMessage tmpMessage = new SendMessage(chatId, "Error: could not parse your input!");
+				this.bot.execute(tmpMessage);
+				return;
+			}
+
+			//get the assigned helped id
+			long helpedId = helperToHelped.get(helperId);
+
+			//get its associated help request
+			HelpRequest helpRequest = helpedToHelpReq.get(helpedId);
+
+			//import the string into statement
+			helpRequest.parseStringIntoStatement(statement);
+
+			//get the iterator on all the users
+			Iterator<Long> usersIterator = userToDice.keySet().iterator();
+
+			String probText = "";
+
+			//run the probability computation for each active user
+
+			while (usersIterator.hasNext()) {
+
+				long nextUser = usersIterator.next();
+
+				boolean isActive = activeUsers.get(nextUser);
+				Integer totUserDice = userToDice.get(nextUser);
+
+				double trueProb = 0.0;
+				
+				if ( (isActive) && (totUserDice != null) ){
+
+					trueProb = helpRequest.computeTrueProb(totUserDice);
+
+					probText += usernames.get(nextUser) + " true probabilty: " +
+							    Double.toString(trueProb) + "\n";
+				}				
+			}
+
+			long helpedChatId = userToChat.get(helpedId);
+
+			//send the helped user the probabilities
+			SendMessage tmpMessage = new SendMessage(helpedChatId, probText);
+
+			//now, that we helped them we need to:
+
+			//nullify the help request we just solved
+			helpedToHelpReq.put(helpedId, null);
+
+			//disjoin the helper from the helpedId
+			helperToHelped.put(helperId, null);
+
+			//re-add the helper to the HelpersQueue
+			helpersQueue.addLast(helperId);
+
+
+		}
+		catch (IOException e){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "Parsing Error: the numbers inputted were not enough!");
 			this.bot.execute(tmpMessage);
 			return;			
 		}

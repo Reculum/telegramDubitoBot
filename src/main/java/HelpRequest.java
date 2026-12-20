@@ -1,4 +1,4 @@
-
+import java.io.IOException;
 
 public class HelpRequest {
 
@@ -34,6 +34,71 @@ public class HelpRequest {
 			diceFrequencies[newRoll - 1] += 1;
 		}
 
+	}
+
+	void parseStringIntoStatement(String inputString) throws IOException, NumberFormatException, InvalidRollException{
+
+		int l = inputString.length();
+
+		if (l < 2){throw new IOException();}
+
+		String amountString = inputString.substring(0, l - 1);
+		int amountInt = Integer.parseInt(amountString);
+
+		statement[0] = amountInt;
+
+		String valuesString = inputString.substring(l-1, l);
+		int valueInt = Integer.parseInt(valuesString);
+
+		if ( (valueInt < 1) || (valueInt > 6) ){throw new InvalidRollException();}
+
+		statement[1] = valueInt;
+
+	}
+
+	double computeTrueProb(int totDice){
+
+		//the statement is of the form: I reckon that there are at least
+		//statementAmount of statementValues
+
+		int statementAmount = statement[0];
+		int statementValue = statement[1];
+
+		int myDiceAmount = 0;
+
+		for (int k = 0; k < 6; k++){myDiceAmount += diceFrequencies[k];}
+
+		//we sum how many 1's and how many statementValues we got
+		int yourValues = diceFrequencies[0] + diceFrequencies[statementValue - 1];
+
+		//the amount of dice thrown by our opponents
+		int randomDiceAmount = totDice - myDiceAmount;
+
+		//the amount of our own dice that help our opponent need to be subtracted
+		//from the amount of random throws needed to prove our opponent right
+		int guessAmount = statementAmount - yourValues;
+
+		int k = 0;
+
+		//the value of the sum with k = 0;
+		double tmpSum = 1.0 * Math.pow(2/3, totDice);
+
+		//the probability of it being false
+		double falseProb = 0.0;
+
+		while ( (k < guessAmount) && (k <= randomDiceAmount) ){
+			
+			//we add the sum term
+			falseProb += tmpSum;
+
+			//via this multiplication we both update the nCk and multiply by p / (1-p)
+			tmpSum *= ( (randomDiceAmount - k) / (k + 1) ) * 0.5;
+			k += 1;
+		}
+
+		trueProb = 1.0 - falseProb;
+
+		return trueProb;
 	}
 
 
