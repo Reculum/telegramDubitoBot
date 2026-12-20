@@ -263,6 +263,7 @@ public class botLogic {
 
 			//send the helped user the probabilities
 			SendMessage tmpMessage = new SendMessage(helpedChatId, probText);
+			this.bot.execute(tmpMessage);
 
 			//now, that we helped them we need to:
 
