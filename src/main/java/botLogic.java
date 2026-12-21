@@ -56,6 +56,7 @@ public class botLogic {
 		executeTextCommands.put( "/ally", (Update tmpUpdt) -> this.ally(tmpUpdt) );
 		executeTextCommands.put( "/help", (Update tmpUpdt) -> this.help(tmpUpdt) );
 		executeTextCommands.put( "/dice", (Update tmpUpdt) -> this.dice(tmpUpdt) );
+		executeTextCommands.put( "/me", (Update tmpUpdt) -> this.me(tmpUpdt) );
 
 		
 	};
@@ -451,5 +452,120 @@ public class botLogic {
 		this.bot.execute(tmpMessage);
 	}
 
-	
+	private void me(Update currUpdate){
+
+		Message incomingMessage = currUpdate.message();
+
+		long userId = incomingMessage.from().id();
+		long chatId = incomingMessage.chat().id();
+
+		if ( !activeUsers.get(userId) ){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "You need to /start before helping anyone!");
+			this.bot.execute(tmpMessage);
+			return;	
+		}		
+
+		String incomingText = incomingMessage.text();
+		String[] tokens = incomingText.split("\\s+");
+
+
+		try{
+
+			//extract the dice rolls reported or if none were available input and empty string
+			String statement;
+
+			if (tokens.length >= 2){statement = tokens[1];}
+			else{
+				SendMessage tmpMessage = new SendMessage(chatId, "Error: could not parse your input!");
+				this.bot.execute(tmpMessage);
+				return;
+			}
+
+			//get its associated help request
+			HelpRequest helpRequest = helpedToHelpReq.get(userId);
+
+			if (helpRequest == null) {
+				SendMessage tmpMessage = new SendMessage(chatId, "Error: You have no help requestes active!");
+				this.bot.execute(tmpMessage);
+				return;
+			}
+
+			//and now, help yourself!
+
+			//import the string into statement
+			helpRequest.parseStringIntoStatement(statement);
+
+			//get the iterator on all the users
+			Iterator<Long> usersIterator = activeUsers.keySet().iterator();
+
+			String probText = "";
+
+			//run the probability computation for each active user
+
+			while (usersIterator.hasNext()) {
+
+				long nextUser = usersIterator.next();
+
+				boolean isActive = activeUsers.get(nextUser);
+				Integer totUserDice = userToDice.get(nextUser);
+
+				double trueProb = 0.0;
+				
+				if ( (isActive) && (totUserDice != null) ){
+
+					trueProb = helpRequest.computeTrueProb(totUserDice);
+
+					probText += "according to " + usernames.get(nextUser) + " true probabilty: " +
+							    Double.toString(trueProb) + "\n";
+				}				
+			}
+
+			//send the helped user the probabilities
+			SendMessage probsMessage = new SendMessage(userId, probText);
+			this.bot.execute(probsMessage);
+
+			//now, that we helped them we need to:
+
+			//get the assigned helper id
+			long helperId = helpRequest.helperId;
+
+			if (helperId == 0L) {
+    			SendMessage tmpMessage = new SendMessage(chatId, "Shit! No helper was assigned to your request");
+				this.bot.execute(tmpMessage);
+    			return;
+			}
+			
+
+			//nullify the help request we just solved
+			helpedToHelpReq.put(userId, null);
+
+			//disjoin the helper from the helpedId
+			helperToHelped.put(helperId, null);
+
+			//re-add the helper to the HelpersQueue
+			helpersQueue.addLast(helperId);
+
+
+		}
+		catch (IOException e){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "Parsing Error: the numbers inputted were not enough!");
+			this.bot.execute(tmpMessage);
+			return;			
+		}
+		catch (NumberFormatException e){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "Parsing Error: the input wasn't a string of numbers!");
+			this.bot.execute(tmpMessage);
+			return;			
+		}
+		catch (InvalidRollException e){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "Parsing Error: some numbers are not valid dice values!");
+			this.bot.execute(tmpMessage);
+			return;
+		}
+
+	}
 }
