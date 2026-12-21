@@ -23,20 +23,25 @@ public class updatesProcessor implements UpdatesListener{
 
 			Update currUpdate = updates.get(k);
 
-			long userId = currUpdate.message().from().id();
-			boolean allowedUser = brain.usernames.containsKey(userId);
+			if (currUpdate.message() != null){
+				
+				long userId = currUpdate.message().from().id();
 
-			if (allowedUser){
+				boolean allowedUser = brain.usernames.containsKey(userId);
 
-				String currCommand = brain.findCommand(currUpdate);
+				if (allowedUser){
 
-				if ( !(currCommand == null) ){
-					
-					brain.executeTextCommands.get(currCommand).accept(currUpdate);
-				}
+					String currCommand = brain.findCommand(currUpdate);
+
+					if ( !(currCommand == null) ){
+						
+						brain.executeTextCommands.get(currCommand).accept(currUpdate);
+					}
 
 
-			}
+				}			
+			
+			}		
 		}		
 
 		return UpdatesListener.CONFIRMED_UPDATES_ALL;		
