@@ -55,6 +55,7 @@ public class botLogic {
 		executeTextCommands.put( "/end", (Update tmpUpdt) -> this.end(tmpUpdt) );
 		executeTextCommands.put( "/ally", (Update tmpUpdt) -> this.ally(tmpUpdt) );
 		executeTextCommands.put( "/help", (Update tmpUpdt) -> this.help(tmpUpdt) );
+		executeTextCommands.put( "/dice", (Update tmpUpdt) -> this.dice(tmpUpdt) );
 
 		
 	};
@@ -62,10 +63,13 @@ public class botLogic {
 	public String findCommand(Update update){
 
 		Message incomingMessage = update.message();
+
+		if (incomingMessage == null){return null;}
+
 		String incomingText = incomingMessage.text();
 
 		//process only non-null text and non-null messages
-		if ( (incomingMessage == null) || (incomingText == null)){return null;}
+		if ( incomingText == null){return null;}
 
 		String[] tmpCommand = incomingText.split("\\s+");
 
@@ -84,11 +88,21 @@ public class botLogic {
 		long userId = currUpdate.message().from().id();
 		long chatId = currUpdate.message().chat().id();
 
+		if (activeUsers.get(userId)){
+			
+			SendMessage tmpMessage = new SendMessage(chatId, "A Dubito game is already active! Use /end to close it!");
+			this.bot.execute(tmpMessage);
+			return;
+		}
+
 		//mark the user as active
 		activeUsers.put(userId, true);
 
 		//correlate the user to its chat
 		userToChat.put(userId, chatId);
+
+		//initially, no dice are set
+		userToDice.put(userId, 0);
 
 		//now, it's definetely an available helper
 		helpersQueue.addLast(userId);
@@ -140,6 +154,9 @@ public class botLogic {
 			//save the current helper's id
 			long currHelperId = currHelpRequest.helperId;
 
+			//remove the current request, so that even if the next parsing fails, we are still coherent
+			helpedToHelpReq.put(helpedId, null);
+
 			//nullify the helper duties
 			helperToHelped.put(currHelperId, null);
 
@@ -161,10 +178,29 @@ public class botLogic {
 			//parse it into an helpRequest
 			helpRequest.parseStringIntoRolls(diceRolls);
 
-			//get the helper id from the Queue
-			long helperId = helpersQueue.removeFirst();
+			int maxIters = helpersQueue.size();
+			boolean foundHelper = false;
+			int k = 0;
+
+			long helperId = 0L;
+
+			while ( !(foundHelper) && (k < maxIters) ){
+
+				//get the helper id from the Queue
+				helperId = helpersQueue.removeFirst();
+
+				if (helpedId != helperId){foundHelper = true;}
+				else{helpersQueue.addLast(helperId); k += 1;}
+
+			}
+
+			if (!foundHelper){throw new NoSuchElementException();}
 			
+			//set the helper
 			helpRequest.setHelperId(helperId);
+
+			//the helper's chatId
+			long helperChat = userToChat.get(helperId);
 
 			//place the help request
 			helpedToHelpReq.put(helpedId, helpRequest);
@@ -172,7 +208,7 @@ public class botLogic {
 			//memorize what help will be later serving it
 			helperToHelped.put(helperId, helpedId);
 
-			SendMessage tmpMessage = new SendMessage(helperId, usernames.get(helpedId) + " requested your help! Use /help to comply!");
+			SendMessage tmpMessage = new SendMessage(helperChat, usernames.get(helpedId) + " requested your help! Use /help to comply!");
 			this.bot.execute(tmpMessage);
 		}
 		catch (NoSuchElementException e){
@@ -218,6 +254,7 @@ public class botLogic {
 
 			//extract the dice rolls reported or if none were available input and empty string
 			String statement;
+
 			if (tokens.length >= 2){statement = tokens[1];}
 			else{
 				SendMessage tmpMessage = new SendMessage(chatId, "Error: could not parse your input!");
@@ -226,16 +263,28 @@ public class botLogic {
 			}
 
 			//get the assigned helped id
-			long helpedId = helperToHelped.get(helperId);
+			Long helpedId = helperToHelped.get(helperId);
+
+			if (helpedId == null) {
+    			SendMessage tmpMessage = new SendMessage(chatId, "Error: there is no one to help!");
+				this.bot.execute(tmpMessage);
+    			return;
+			}
 
 			//get its associated help request
 			HelpRequest helpRequest = helpedToHelpReq.get(helpedId);
+
+			if (helpRequest == null) {
+				SendMessage tmpMessage = new SendMessage(chatId, "Shit! You have someone to help, but there is no request!");
+				this.bot.execute(tmpMessage);
+				return;
+			}
 
 			//import the string into statement
 			helpRequest.parseStringIntoStatement(statement);
 
 			//get the iterator on all the users
-			Iterator<Long> usersIterator = userToDice.keySet().iterator();
+			Iterator<Long> usersIterator = activeUsers.keySet().iterator();
 
 			String probText = "";
 
@@ -254,7 +303,7 @@ public class botLogic {
 
 					trueProb = helpRequest.computeTrueProb(totUserDice);
 
-					probText += usernames.get(nextUser) + " true probabilty: " +
+					probText += "according to " + usernames.get(nextUser) + " true probabilty: " +
 							    Double.toString(trueProb) + "\n";
 				}				
 			}
@@ -299,6 +348,72 @@ public class botLogic {
 
 	}
 
+	private void dice(Update currUpdate){
+
+		long userId = currUpdate.message().from().id();
+		long chatId = currUpdate.message().chat().id();
+
+		if ( !activeUsers.get(userId) ){
+
+			SendMessage tmpMessage = new SendMessage(chatId, "You need to /start before setting the dice amount");
+			this.bot.execute(tmpMessage);
+			return;	
+		}	
+
+		Message incomingMessage = currUpdate.message();
+		String incomingText = incomingMessage.text();
+
+		String[] tokens = incomingText.split("\\s+");
+
+		if (tokens.length < 2){
+			SendMessage tmpMessage = new SendMessage(chatId, "Parse Error: not enough arguments!");
+			this.bot.execute(tmpMessage);
+			return;
+		}
+
+		Integer currentDice = userToDice.get(userId);
+		String argument = tokens[1];
+
+		int newDice;
+
+		switch (argument.toLowerCase()) {
+
+			case "p" -> {
+				if (currentDice == null) return;
+				newDice = currentDice + 1;
+			}
+
+			case "m" -> {
+				if (currentDice == null || currentDice == 0) return;
+				newDice = currentDice - 1;
+			}
+
+			default -> {
+				try {
+					newDice = Integer.parseInt(argument);
+				}
+				catch (NumberFormatException e) {
+					
+					SendMessage tmpMessage = new SendMessage(chatId, "Parse Error: the number you inputted is not in the right format!");
+					this.bot.execute(tmpMessage);
+					return;
+				}
+			}
+		}
+
+		if (newDice < 0){
+			SendMessage tmpMessage = new SendMessage(chatId, "Parse Error: you inputted a negative dice amount!");
+			this.bot.execute(tmpMessage);
+			return;
+		}
+
+		userToDice.put(userId, newDice);
+
+		//once the dice was put, we just notify the user
+
+		SendMessage tmpMessage = new SendMessage( chatId, "current dice amount: " + Integer.toString(newDice) );
+		this.bot.execute(tmpMessage);
+	}
 
 	
 }
