@@ -105,8 +105,11 @@ public class botLogic {
 		//initially, no dice are set
 		userToDice.put(userId, 0);
 
-		//now, it's definetely an available helper
-		helpersQueue.addLast(userId);
+		//now, it could be a new helper, or it could be someone that just /end and /start
+		//to avoid inserting duplicates we must check if that element is already present
+		//in the HelpersQueue
+		if (!helpersQueue.contains(userId)){helpersQueue.addLast(userId);}
+		
 
 		//send some confirmation messages
 		SendMessage tmpMessage = new SendMessage(chatId, "bentornato, " + usernames.get(userId) + "!");
@@ -118,7 +121,7 @@ public class botLogic {
 		long userId = currUpdate.message().from().id();
 		long chatId = currUpdate.message().chat().id();
 
-		//we mark the user as inactive, but we won't remove them from the Queue. That's slow! Instead, we will be time to chose
+		//we mark the user as inactive, but we won't remove them from the Queue. That's slow! Instead, whene it will be time to chose
 		//a new helper, we will use their activeness to determine whether they are the right pick!
 		activeUsers.put(userId, false);
 
@@ -152,6 +155,9 @@ public class botLogic {
 
 			//remove the helper's link to the helped
 			helperToHelped.put(helperId, null);
+
+			//put the helper back in the queue!
+			helpersQueue.addLast(helperId);
 
 			//notify the helper
 			SendMessage tmpMessage = new SendMessage(helperChat, "Your help is no longer needed! Your ally has just quit!");
@@ -416,12 +422,20 @@ public class botLogic {
 		switch (argument.toLowerCase()) {
 
 			case "p" -> {
-				if (currentDice == null) return;
+				if (currentDice == null){
+					SendMessage tmpMessage = new SendMessage(chatId, "Shit! The dice count is non existent!");
+					this.bot.execute(tmpMessage);
+					return;
+				}
 				newDice = currentDice + 1;
 			}
 
 			case "m" -> {
-				if (currentDice == null || currentDice == 0) return;
+				if (currentDice == null || currentDice == 0){
+					SendMessage tmpMessage = new SendMessage(chatId, "Parse Error: the dice count cannot be further reduced!");
+					this.bot.execute(tmpMessage);
+					return;
+				}
 				newDice = currentDice - 1;
 			}
 
@@ -522,7 +536,7 @@ public class botLogic {
 			}
 
 			//send the helped user the probabilities
-			SendMessage probsMessage = new SendMessage(userId, probText);
+			SendMessage probsMessage = new SendMessage(chatId, probText);
 			this.bot.execute(probsMessage);
 
 			//now, that we helped them we need to:
@@ -545,6 +559,12 @@ public class botLogic {
 
 			//re-add the helper to the HelpersQueue
 			helpersQueue.addLast(helperId);
+
+			long helperChatId = userToChat.get(helperId);
+
+			SendMessage returnMessage = new SendMessage(helperChatId, "Your help is no longer needed!");
+			this.bot.execute(returnMessage);
+    			
 
 
 		}
