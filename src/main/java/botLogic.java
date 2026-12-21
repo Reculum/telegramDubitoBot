@@ -121,6 +121,42 @@ public class botLogic {
 		//a new helper, we will use their activeness to determine whether they are the right pick!
 		activeUsers.put(userId, false);
 
+		//also, we must cleanup their HelpRequests!
+
+		if (helperToHelped.get(userId) != null){
+
+			long helpedId = helperToHelped.get(userId);
+			long helpedChat = userToChat.get(helpedId);
+
+			//nullify the previous help request
+			helpedToHelpReq.put(helpedId, null);
+
+			//remove the helper's link to the helped
+			helperToHelped.put(userId, null);
+
+			//notify the helped
+			SendMessage tmpMessage = new SendMessage(helpedChat, "your previous helper has just quit! Ask for another /ally !");
+			this.bot.execute(tmpMessage);
+		}
+
+		if (helpedToHelpReq.get(userId) != null){
+
+			HelpRequest currHelpRequest = helpedToHelpReq.get(userId);
+
+			long helperId = currHelpRequest.helperId;
+			long helperChat = userToChat.get(helperId);
+
+			//nullify the current help request
+			helpedToHelpReq.put(userId, null);
+
+			//remove the helper's link to the helped
+			helperToHelped.put(helperId, null);
+
+			//notify the helper
+			SendMessage tmpMessage = new SendMessage(helperChat, "Your help is no longer needed! Your ally has just quit!");
+			this.bot.execute(tmpMessage);
+		}
+
 		//send some confirmation messages
 		SendMessage tmpMessage = new SendMessage(chatId, "arrivederci, " + usernames.get(userId) + "!");
 		this.bot.execute(tmpMessage);
