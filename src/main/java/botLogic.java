@@ -237,7 +237,10 @@ public class botLogic {
 
 			}
 
-			if (!foundHelper){throw new NoSuchElementException();}
+			if (!foundHelper){
+				//If no-one else is available, you become your own helper	
+				helperId = helpedId;
+			}
 			
 			//set the helper
 			helpRequest.setHelperId(helperId);

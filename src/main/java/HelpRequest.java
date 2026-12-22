@@ -78,10 +78,13 @@ public class HelpRequest {
 		//from the amount of random throws needed to prove our opponent right
 		int guessAmount = statementAmount - yourValues;
 
+		if (randomDiceAmount < guessAmount){return 0.0;}
+
 		int k = 0;
 
-		//the value of the sum with k = 0;
-		double tmpSum = 1.0 * Math.pow(2/3, totDice);
+		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
+		//that work towards the veracity of the statement;
+		double tmpSum = 1.0 * Math.pow((double) 2/3, randomDiceAmount);
 
 		//the probability of it being false
 		double falseProb = 0.0;
@@ -92,7 +95,7 @@ public class HelpRequest {
 			falseProb += tmpSum;
 
 			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			tmpSum *= ( (randomDiceAmount - k) / (k + 1) ) * 0.5;
+			tmpSum *= ( (double) (randomDiceAmount - k) / (k + 1) ) * 0.5;
 			k += 1;
 		}
 
