@@ -50,6 +50,9 @@ public class botLogic {
 		usernames.put(0L, "Fede");
 		activeUsers.put(0L, false);
 
+		usernames.put(0L, "Massi");
+		activeUsers.put(0L, false);
+
 		//map the proper commands
 		executeTextCommands.put( "/start", (Update tmpUpdt) -> this.start(tmpUpdt) );
 		executeTextCommands.put( "/end", (Update tmpUpdt) -> this.end(tmpUpdt) );
@@ -332,7 +335,8 @@ public class botLogic {
 			//get the iterator on all the users
 			Iterator<Long> usersIterator = activeUsers.keySet().iterator();
 
-			String probText = "";
+			String probTextGreater = "";
+			String probTextEqual = "";
 
 			//run the probability computation for each active user
 
@@ -342,22 +346,32 @@ public class botLogic {
 
 				boolean isActive = activeUsers.get(nextUser);
 				Integer totUserDice = userToDice.get(nextUser);
-
-				double trueProb = 0.0;
 				
 				if ( (isActive) && (totUserDice != null) ){
 
-					trueProb = helpRequest.computeTrueProb(totUserDice);
+					long[] probsOneJolly = helpRequest.computeTrueProbOneJolly(totUserDice);
+					long[] probsNoJolly = helpRequest.computeTrueProbNoJolly(totUserDice);
 
-					probText += "according to " + usernames.get(nextUser) + " true probabilty: " +
-							    Double.toString(trueProb) + "%" + "\n";
+					probTextGreater += usernames.get(nextUser)
+								+ "\t> " + Long.toString(probsOneJolly[0]) + "\t\tJ1"
+								+ "\t\t\t\t> " + Long.toString(probsNoJolly[0]) + "\t\tJ0"
+								+ "\n";
+					
+					probTextEqual += usernames.get(nextUser)
+								+ "\t= " + Long.toString(probsOneJolly[1]) + "\t\tJ1"
+								+ "\t\t\t\t= " + Long.toString(probsNoJolly[1]) + "\t\tJ0"
+								+ "\n";
+				
 				}				
 			}
 
 			long helpedChatId = userToChat.get(helpedId);
 
 			//send the helped user the probabilities
-			SendMessage tmpMessage = new SendMessage(helpedChatId, probText);
+			SendMessage tmpMessage = new SendMessage(helpedChatId, probTextGreater);
+			this.bot.execute(tmpMessage);
+
+			tmpMessage = new SendMessage(helpedChatId, probTextEqual);
 			this.bot.execute(tmpMessage);
 
 			//now, that we helped them we need to:
@@ -516,7 +530,8 @@ public class botLogic {
 			//get the iterator on all the users
 			Iterator<Long> usersIterator = activeUsers.keySet().iterator();
 
-			String probText = "";
+			String probTextGreater = "";
+			String probTextEqual = "";
 
 			//run the probability computation for each active user
 
@@ -526,20 +541,30 @@ public class botLogic {
 
 				boolean isActive = activeUsers.get(nextUser);
 				Integer totUserDice = userToDice.get(nextUser);
-
-				double trueProb = 0.0;
 				
 				if ( (isActive) && (totUserDice != null) ){
 
-					trueProb = helpRequest.computeTrueProb(totUserDice);
+					long[] probsOneJolly = helpRequest.computeTrueProbOneJolly(totUserDice);
+					long[] probsNoJolly = helpRequest.computeTrueProbNoJolly(totUserDice);
 
-					probText += "according to " + usernames.get(nextUser) + " true probabilty: " +
-							    Double.toString(trueProb) + "%" + "\n";
+					probTextGreater += usernames.get(nextUser)
+								+ "\t> " + Long.toString(probsOneJolly[0]) + "\t\tJ1"
+								+ "\t\t\t\t> " + Long.toString(probsNoJolly[0]) + "\t\tJ0"
+								+ "\n";
+					
+					probTextEqual += usernames.get(nextUser)
+								+ "\t= " + Long.toString(probsOneJolly[1]) + "\t\tJ1"
+								+ "\t\t\t\t= " + Long.toString(probsNoJolly[1]) + "\t\tJ0"
+								+ "\n";
+				
 				}				
 			}
 
 			//send the helped user the probabilities
-			SendMessage probsMessage = new SendMessage(chatId, probText);
+			SendMessage probsMessage = new SendMessage(chatId, probTextGreater);
+			this.bot.execute(probsMessage);
+
+			probsMessage = new SendMessage(chatId, probTextEqual);
 			this.bot.execute(probsMessage);
 
 			//now, that we helped them we need to:

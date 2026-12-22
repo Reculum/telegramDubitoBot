@@ -56,7 +56,7 @@ public class HelpRequest {
 
 	}
 
-	double computeTrueProb(int totDice){
+	long[] computeTrueProbOneJolly(int totDice){
 
 		//the statement is of the form: I reckon that there are at least
 		//statementAmount of statementValues
@@ -78,11 +78,11 @@ public class HelpRequest {
 		//from the amount of random throws needed to prove our opponent right
 		int guessAmount = statementAmount - yourValues;
 
-		if (randomDiceAmount < guessAmount){return 0.0;}
+		if (randomDiceAmount < guessAmount){long[] ret = {0, 0}; return ret;}
 
 		int k = 0;
 		double errorTol = -6;
-		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/3 ) - 1);
+		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/3 ) - 1 );
 
 		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
 		//that work towards the veracity of the statement;		
@@ -91,6 +91,7 @@ public class HelpRequest {
 
 		//the probability of it being false
 		double falseProb = 0.0;
+		double exactProb = 0.0;
 
 		while ( (k < guessAmount) && (k <= leftMode) ){
 
@@ -122,11 +123,95 @@ public class HelpRequest {
 			k += 1;
 		}
 
+
+		exactProb = Math.pow(10, log10TmpSum);
 		trueProb = 1.0 - falseProb;
 
-		trueProb = (double) Math.round(trueProb * 10000) / 100;
+		exactProb = Math.round(exactProb * 100); 
+		trueProb = Math.round(trueProb * 100);
 
-		return trueProb;
+		long[] ret = {(long) trueProb, (long) exactProb};
+
+		return ret;
+	}
+
+	long[] computeTrueProbNoJolly(int totDice){
+
+		//the statement is of the form: I reckon that there are at least
+		//statementAmount of statementValues
+
+		int statementAmount = statement[0];
+		int statementValue = statement[1];
+
+		int myDiceAmount = 0;
+
+		for (int k = 0; k < 6; k++){myDiceAmount += diceFrequencies[k];}
+
+		//how many statementValues we got
+		int yourValues = diceFrequencies[statementValue - 1];
+
+		//the amount of dice thrown by our opponents
+		int randomDiceAmount = totDice - myDiceAmount;
+
+		//the amount of our own dice that help our opponent need to be subtracted
+		//from the amount of random throws needed to prove our opponent right
+		int guessAmount = statementAmount - yourValues;
+
+		if (randomDiceAmount < guessAmount){long[] ret = {0, 0}; return ret;}
+
+		int k = 0;
+		double errorTol = -6;
+		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/6 ) - 1 );
+
+		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
+		//that work towards the veracity of the statement;		
+
+		double log10TmpSum = randomDiceAmount * Math.log10( (double) 5 / 6);
+
+		//the probability of it being false
+		double falseProb = 0.0;
+		double exactProb = 0.0;
+
+		while ( (k < guessAmount) && (k <= leftMode) ){
+
+			if ( log10TmpSum + Math.log10(k + 1.0) >= errorTol ){
+
+				//we add the sum term
+				falseProb += Math.pow(10, log10TmpSum);
+				
+			}
+
+			//via this multiplication we both update the nCk and multiply by p / (1-p)
+			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.2);
+
+			k += 1;
+		}
+
+		while ( (k < guessAmount) && (k <= randomDiceAmount) ){
+
+			if ( log10TmpSum + Math.log10(randomDiceAmount - k + 1.0) >= errorTol ){
+
+				//we add the sum term
+				falseProb += Math.pow(10, log10TmpSum);
+				
+			}
+
+			//via this multiplication we both update the nCk and multiply by p / (1-p)
+			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.2);
+
+			k += 1;
+		}
+
+
+		exactProb = Math.pow(10, log10TmpSum);
+		trueProb = 1.0 - falseProb;
+
+		exactProb = Math.round(exactProb * 100); 
+		trueProb = Math.round(trueProb * 100);
+
+		long[] ret = { (long) trueProb, (long) exactProb};
+
+		return ret;
 	}
 
 
