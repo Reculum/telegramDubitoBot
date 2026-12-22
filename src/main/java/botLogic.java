@@ -238,9 +238,9 @@ public class botLogic {
 			}
 
 			if (!foundHelper){
-				//If no-one else is available, you become your own helper	
+				//If no-one else is available, you become your own helper
 				helperId = helpedId;
-			}
+            }
 			
 			//set the helper
 			helpRequest.setHelperId(helperId);
@@ -350,7 +350,7 @@ public class botLogic {
 					trueProb = helpRequest.computeTrueProb(totUserDice);
 
 					probText += "according to " + usernames.get(nextUser) + " true probabilty: " +
-							    Double.toString(trueProb) + "\n";
+							    Double.toString(trueProb) + "%" + "\n";
 				}				
 			}
 
@@ -534,7 +534,7 @@ public class botLogic {
 					trueProb = helpRequest.computeTrueProb(totUserDice);
 
 					probText += "according to " + usernames.get(nextUser) + " true probabilty: " +
-							    Double.toString(trueProb) + "\n";
+							    Double.toString(trueProb) + "%" + "\n";
 				}				
 			}
 

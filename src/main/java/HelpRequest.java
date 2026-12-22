@@ -81,25 +81,50 @@ public class HelpRequest {
 		if (randomDiceAmount < guessAmount){return 0.0;}
 
 		int k = 0;
+		double errorTol = -6;
+		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/3 ) - 1);
 
 		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
-		//that work towards the veracity of the statement;
-		double tmpSum = 1.0 * Math.pow((double) 2/3, randomDiceAmount);
+		//that work towards the veracity of the statement;		
+
+		double log10TmpSum = randomDiceAmount * Math.log10( (double) 2 / 3);
 
 		//the probability of it being false
 		double falseProb = 0.0;
 
-		while ( (k < guessAmount) && (k <= randomDiceAmount) ){
-			
-			//we add the sum term
-			falseProb += tmpSum;
+		while ( (k < guessAmount) && (k <= leftMode) ){
+
+			if ( log10TmpSum + Math.log10(k + 1.0) >= errorTol ){
+
+				//we add the sum term
+				falseProb += Math.pow(10, log10TmpSum);
+				
+			}
 
 			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			tmpSum *= ( (double) (randomDiceAmount - k) / (k + 1) ) * 0.5;
+			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.5);
+
+			k += 1;
+		}
+
+		while ( (k < guessAmount) && (k <= randomDiceAmount) ){
+
+			if ( log10TmpSum + Math.log10(randomDiceAmount - k + 1.0) >= errorTol ){
+
+				//we add the sum term
+				falseProb += Math.pow(10, log10TmpSum);
+				
+			}
+
+			//via this multiplication we both update the nCk and multiply by p / (1-p)
+			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.5);
+
 			k += 1;
 		}
 
 		trueProb = 1.0 - falseProb;
+
+		trueProb = (double) Math.round(trueProb * 100000) / 1000;
 
 		return trueProb;
 	}
