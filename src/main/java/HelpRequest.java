@@ -124,7 +124,7 @@ public class HelpRequest {
 
 		trueProb = 1.0 - falseProb;
 
-		trueProb = (double) Math.round(trueProb * 100000) / 1000;
+		trueProb = (double) Math.round(trueProb * 10000) / 100;
 
 		return trueProb;
 	}
