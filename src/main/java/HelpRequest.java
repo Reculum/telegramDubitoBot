@@ -6,6 +6,7 @@ public class HelpRequest {
 	public int[] statement;
 
 	public double trueProb;
+	private double errorTol = -3;
 
 	public long helperId;
 
@@ -81,7 +82,6 @@ public class HelpRequest {
 		if (randomDiceAmount < guessAmount){long[] ret = {0, 0}; return ret;}
 
 		int k = 0;
-		double errorTol = -6;
 		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/3 ) - 1 );
 
 		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
@@ -160,7 +160,6 @@ public class HelpRequest {
 		if (randomDiceAmount < guessAmount){long[] ret = {0, 0}; return ret;}
 
 		int k = 0;
-		double errorTol = -6;
 		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/6 ) - 1 );
 
 		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
