@@ -17,6 +17,8 @@ public class dubitoBot{
 
 	public static void main(String[] args){
 
+		System.out.println("DubitoBot is running!");
+
 		try{
 			String apiKey = readApiKey(apiPath);
 

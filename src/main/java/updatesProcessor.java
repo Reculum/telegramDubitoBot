@@ -36,6 +36,9 @@ public class updatesProcessor implements UpdatesListener{
 					if ( !(currCommand == null) ){
 						
 						brain.executeTextCommands.get(currCommand).accept(currUpdate);
+
+						System.out.println(brain.usernames.get(userId) + " executed a " +
+										   currCommand + " command!");
 					}
 
 
