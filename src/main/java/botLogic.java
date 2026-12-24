@@ -349,8 +349,8 @@ public class botLogic {
 				
 				if ( (isActive) && (totUserDice != null) ){
 
-					long[] probsOneJolly = helpRequest.computeTrueProbOneJolly(totUserDice);
-					long[] probsNoJolly = helpRequest.computeTrueProbNoJolly(totUserDice);
+					long[] probsOneJolly = helpRequest.computeTrueProbs(totUserDice, true);
+					long[] probsNoJolly = helpRequest.computeTrueProbs(totUserDice, false);
 
 					probTextGreater += usernames.get(nextUser)
 								+ "\t> " + Long.toString(probsOneJolly[0]) + "\t\tJ1"
@@ -544,8 +544,8 @@ public class botLogic {
 				
 				if ( (isActive) && (totUserDice != null) ){
 
-					long[] probsOneJolly = helpRequest.computeTrueProbOneJolly(totUserDice);
-					long[] probsNoJolly = helpRequest.computeTrueProbNoJolly(totUserDice);
+					long[] probsOneJolly = helpRequest.computeTrueProbs(totUserDice, true);
+					long[] probsNoJolly = helpRequest.computeTrueProbs(totUserDice, false);
 
 					probTextGreater += usernames.get(nextUser)
 								+ "\t> " + Long.toString(probsOneJolly[0]) + "\t\tJ1"

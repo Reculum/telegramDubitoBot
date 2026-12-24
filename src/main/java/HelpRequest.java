@@ -5,8 +5,7 @@ public class HelpRequest {
 	public int[] diceFrequencies;
 	public int[] statement;
 
-	public double trueProb;
-	private double errorTol = -3;
+	private double errorTol = -4;
 
 	public long helperId;
 
@@ -14,7 +13,6 @@ public class HelpRequest {
 
 		this.diceFrequencies = new int[6];
 		this.statement = new int[2];
-		trueProb = 0.0;
 
 		this.helperId = 0L;
 	}
@@ -57,7 +55,7 @@ public class HelpRequest {
 
 	}
 
-	long[] computeTrueProbOneJolly(int totDice){
+	long[] computeTrueProbs(int totDice, boolean OneIsJolly){
 
 		//the statement is of the form: I reckon that there are at least
 		//statementAmount of statementValues
@@ -69,8 +67,17 @@ public class HelpRequest {
 
 		for (int k = 0; k < 6; k++){myDiceAmount += diceFrequencies[k];}
 
-		//we sum how many 1's and how many statementValues we got
-		int yourValues = diceFrequencies[0] + diceFrequencies[statementValue - 1];
+		int yourValues = 0;
+
+		if (OneIsJolly){
+			//we sum how many 1's and how many statementValues we got
+			yourValues = diceFrequencies[0] + diceFrequencies[statementValue - 1];
+		}
+		else{
+			//how many statementValues we got
+			yourValues = diceFrequencies[statementValue - 1];
+		}
+		
 
 		//the amount of dice thrown by our opponents
 		int randomDiceAmount = totDice - myDiceAmount;
@@ -82,98 +89,28 @@ public class HelpRequest {
 		if (randomDiceAmount < guessAmount){long[] ret = {0, 0}; return ret;}
 
 		int k = 0;
-		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/3 ) - 1 );
+
+		double p = (double) 1 / 3;
+		if (!OneIsJolly){p = (double) 1 / 6;}
+
+		int leftMode = 0;
+
+		leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( p ) - 1 );
 
 		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
-		//that work towards the veracity of the statement;		
+		//that work towards the veracity of the statement;	
 
-		double log10TmpSum = randomDiceAmount * Math.log10( (double) 2 / 3);
+		double log10TmpSum = randomDiceAmount * Math.log10( 1 - p );
 
 		//the probability of it being false
 		double falseProb = 0.0;
 		double exactProb = 0.0;
 
-		while ( (k < guessAmount) && (k <= leftMode) ){
-
-			if ( log10TmpSum + Math.log10(k + 1.0) >= errorTol ){
-
-				//we add the sum term
-				falseProb += Math.pow(10, log10TmpSum);
-				
-			}
-
-			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.5);
-
-			k += 1;
-		}
-
-		while ( (k < guessAmount) && (k <= randomDiceAmount) ){
-
-			if ( log10TmpSum + Math.log10(randomDiceAmount - k + 1.0) >= errorTol ){
-
-				//we add the sum term
-				falseProb += Math.pow(10, log10TmpSum);
-				
-			}
-
-			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.5);
-
-			k += 1;
-		}
-
-
-		exactProb = Math.pow(10, log10TmpSum);
-		trueProb = 1.0 - falseProb;
-
-		exactProb = Math.round(exactProb * 100); 
-		trueProb = Math.round(trueProb * 100);
-
-		long[] ret = {(long) trueProb, (long) exactProb};
-
-		return ret;
-	}
-
-	long[] computeTrueProbNoJolly(int totDice){
-
-		//the statement is of the form: I reckon that there are at least
-		//statementAmount of statementValues
-
-		int statementAmount = statement[0];
-		int statementValue = statement[1];
-
-		int myDiceAmount = 0;
-
-		for (int k = 0; k < 6; k++){myDiceAmount += diceFrequencies[k];}
-
-		//how many statementValues we got
-		int yourValues = diceFrequencies[statementValue - 1];
-
-		//the amount of dice thrown by our opponents
-		int randomDiceAmount = totDice - myDiceAmount;
-
-		//the amount of our own dice that help our opponent need to be subtracted
-		//from the amount of random throws needed to prove our opponent right
-		int guessAmount = statementAmount - yourValues;
-
-		if (randomDiceAmount < guessAmount){long[] ret = {0, 0}; return ret;}
-
-		int k = 0;
-		int leftMode = (int) Math.ceil( (randomDiceAmount + 1) * ( (double) 1/6 ) - 1 );
-
-		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
-		//that work towards the veracity of the statement;		
-
-		double log10TmpSum = randomDiceAmount * Math.log10( (double) 5 / 6);
-
-		//the probability of it being false
-		double falseProb = 0.0;
-		double exactProb = 0.0;
+		double q = p / (1 - p);
 
 		while ( (k < guessAmount) && (k <= leftMode) ){
 
-			if ( log10TmpSum + Math.log10(k + 1.0) >= errorTol ){
+			if ( log10TmpSum + Math.log10(k + 1.0) + 0.301023 >= errorTol ){
 
 				//we add the sum term
 				falseProb += Math.pow(10, log10TmpSum);
@@ -181,39 +118,45 @@ public class HelpRequest {
 			}
 
 			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.2);
+			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * q);
 
 			k += 1;
 		}
 
-		while ( (k < guessAmount) && (k <= randomDiceAmount) ){
+		boolean prematureBreak = false;
 
-			if ( log10TmpSum + Math.log10(randomDiceAmount - k + 1.0) >= errorTol ){
+		while ( (k < guessAmount) && (k <= randomDiceAmount) & !(prematureBreak) ){
+
+			if ( log10TmpSum + Math.log10(randomDiceAmount - k + 1.0) + 0.301023 >= errorTol ){
 
 				//we add the sum term
 				falseProb += Math.pow(10, log10TmpSum);
 				
 			}
+			else{
+
+				//note: basically the error quantity is always decreasing. Therefore,
+				//if we find the first index such that the cumulative error is small enough
+				//we can simply stop the cycling and cut the rest of the iterations
+				prematureBreak = true;
+			}
 
 			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * 0.2);
-
+			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * q);
 			k += 1;
-		}
 
+			
+		}
 
 		exactProb = Math.pow(10, log10TmpSum);
-		trueProb = 1.0 - falseProb;
+		double trueProb = 1.0 - falseProb;
 
-		exactProb = Math.round(exactProb * 100); 
-		trueProb = Math.round(trueProb * 100);
+		exactProb = (double) Math.round(exactProb * 10000) / 100; 
+		trueProb = (double) Math.round(trueProb * 10000) / 100;
 
-		long[] ret = { (long) trueProb, (long) exactProb};
+		long[] ret = { (long) Math.floor(trueProb), (long) Math.floor(exactProb)};
 
 		return ret;
 	}
-
-
-	
 	
 }
