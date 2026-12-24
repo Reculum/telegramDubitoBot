@@ -7,6 +7,8 @@ import com.pengrad.telegrambot.request.SendMessage;
 
 import java.util.function.Consumer;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -16,6 +18,9 @@ public class botLogic {
 
 	//to allow back and forth comunications
 	private TelegramBot bot;
+
+	//file.tsv containing userIds \t usernames
+	private String userPath = "./users.tsv";
 
 	//a map to process commands and turn them into function calls
 	public Map< String, Consumer<Update> > executeTextCommands = new HashMap< String, Consumer<Update> >();
@@ -46,12 +51,18 @@ public class botLogic {
 
 		this.bot = bot;
 
-		//save allowed users
-		usernames.put(0L, "Fede");
-		activeUsers.put(0L, false);
+		try{
+			this.usernames = botLogic.loadUsers(this.userPath);
+		}
+		catch(IOException e){
+			System.out.println("Parsing Error: the user path couldn't be handled!");
+		}
 
-		usernames.put(0L, "Massi");
-		activeUsers.put(0L, false);
+		//put every allowed userId on false
+
+		for (long userId : this.usernames.keySet()){
+			activeUsers.put(userId, false);
+		}
 
 		//map the proper commands
 		executeTextCommands.put( "/start", (Update tmpUpdt) -> this.start(tmpUpdt) );
@@ -63,6 +74,28 @@ public class botLogic {
 
 		
 	};
+
+	public static Map<Long, String> loadUsers(String filePath) throws IOException {
+
+		Map<Long, String> users = new HashMap<>();
+
+		for (String line : Files.readAllLines(Path.of(filePath))) {
+			String[] fields = line.split("\t");
+
+			if (fields.length != 2) {
+				continue;
+			}
+
+			long userId = Long.parseLong(fields[0].trim());
+			String username = fields[1].trim();
+
+			users.put(userId, username);
+		}
+
+		return users;
+	}
+
+
 
 	public String findCommand(Update update){
 
