@@ -7,7 +7,8 @@ import java.io.IOException;
 
 public class dubitoBot{
 
-	private static String apiPath = System.getProperty("user.home") + "/Desktop/DubitoBotKey";
+	private static String apiPath = System.getProperty("user.home") + "/Desktop/Programming"
+									+ "/ApiKeys/DubitoBotKey";
 
 	public dubitoBot(){};
 
