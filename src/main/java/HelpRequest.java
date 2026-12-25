@@ -108,55 +108,46 @@ public class HelpRequest {
 		//the value of the sum with k = 0; i.e: probability of having exactly zero dice
 		//that work towards the veracity of the statement;	
 
-		double log10TmpSum = randomDiceAmount * Math.log10( 1 - p );
+		double logProbX_EqualsK = randomDiceAmount * Math.log( 1 - p );
 
 		//the probability of it being false
 		double falseProb = 0.0;
 		double exactProb = 0.0;
 
-		double q = p / (1 - p);
+		double logQ = Math.log( p / (1 - p) );
 
 		while ( (k < guessAmount) && (k <= leftMode) ){
 
-			if ( log10TmpSum + Math.log10(k + 1.0) + 0.301023 >= errorTol ){
+			if ( logProbX_EqualsK + Math.log(k + 1.0) >= errorTol * Math.log(10) + Math.log(0.5) ){
 
 				//we add the sum term
-				falseProb += Math.pow(10, log10TmpSum);
+				falseProb += Math.exp(logProbX_EqualsK);
 				
 			}
 
 			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * q);
-
+			logProbX_EqualsK += Math.log( randomDiceAmount - k ) - Math.log( k + 1 ) + logQ;
 			k += 1;
 		}
 
-		boolean prematureBreak = false;
+		while ( (k < guessAmount) && (k <= randomDiceAmount) ){
 
-		while ( (k < guessAmount) && (k <= randomDiceAmount) & !(prematureBreak) ){
-
-			if ( log10TmpSum + Math.log10(randomDiceAmount - k + 1.0) + 0.301023 >= errorTol ){
+			if ( logProbX_EqualsK + Math.log(randomDiceAmount - k + 1.0) >=
+				 errorTol * Math.log(10) + Math.log(0.5) ){
 
 				//we add the sum term
-				falseProb += Math.pow(10, log10TmpSum);
+				falseProb += Math.exp( logProbX_EqualsK );
 				
-			}
-			else{
-
-				//note: basically the error quantity is always decreasing. Therefore,
-				//if we find the first index such that the cumulative error is small enough
-				//we can simply stop the cycling and cut the rest of the iterations
-				prematureBreak = true;
 			}
 
 			//via this multiplication we both update the nCk and multiply by p / (1-p)
-			log10TmpSum += Math.log10(( (double) (randomDiceAmount - k) / (k + 1) ) * q);
+			logProbX_EqualsK += Math.log( randomDiceAmount - k ) - Math.log( k + 1 ) + logQ;
 			k += 1;
 
 			
 		}
 
-		exactProb = Math.pow(10, log10TmpSum);
+		exactProb = Math.exp( logProbX_EqualsK );
 		double trueProb = 1.0 - falseProb;
 
 		exactProb = probsClamper(exactProb);
@@ -165,7 +156,7 @@ public class HelpRequest {
 		exactProb = (double) Math.round(exactProb * 10000) / 100; 
 		trueProb = (double) Math.round(trueProb * 10000) / 100;
 
-		long[] ret = { (long) Math.floor(trueProb), (long) Math.floor(exactProb)};
+		long[] ret = { (long) Math.floor(trueProb), (long) Math.floor(exactProb) };
 
 		return ret;
 	}
