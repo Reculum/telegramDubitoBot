@@ -17,6 +17,14 @@ public class HelpRequest {
 		this.helperId = 0L;
 	}
 
+	public static double probsClamper(double x){
+		
+		if (x < 0){return 0;}
+		if (x > 1){return 1;}
+		
+		return x;
+	}
+
 	void setHelperId(long helperId){this.helperId = helperId;}
 
 	void parseStringIntoRolls(String inputString) throws NumberFormatException, InvalidRollException{
@@ -150,6 +158,9 @@ public class HelpRequest {
 
 		exactProb = Math.pow(10, log10TmpSum);
 		double trueProb = 1.0 - falseProb;
+
+		exactProb = probsClamper(exactProb);
+		trueProb = probsClamper(trueProb);
 
 		exactProb = (double) Math.round(exactProb * 10000) / 100; 
 		trueProb = (double) Math.round(trueProb * 10000) / 100;
